@@ -1,0 +1,158 @@
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <title>Notification Center — Vue 3 Component Exercise</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.4.1/semantic.min.css">
+  <style>
+    body {
+      background-color: #f7f8fa;
+      padding-top: 2em;
+      padding-bottom: 3em;
+    }
+
+    .exercise-note {
+      margin-bottom: 2em !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="app" class="ui container">
+    <h1>Notification Center</h1>
+
+    <div class="ui message exercise-note">
+      <p>
+        Компонент <code>notification-message</code> принимает текст через
+        <b>prop</b> <code>message</code> и тип уведомления через <b>prop</b>
+        <code>type</code> (<code>info</code>, <code>warning</code>, <code>error</code>,
+        <code>success</code>). При клике на крестик уведомление эмитит
+        <b>custom event</b> <code>close</code>, и родитель убирает его из списка.
+      </p>
+    </div>
+
+    <button class="ui button" @click="resetNotifications" v-if="notifications.length === 0">
+      Показать уведомления снова
+    </button>
+
+    <!-- Notification Message Markup -->
+    <!-- Types: info, warning, error, success -->
+    <notification-message v-for="notification in notifications" :key="notification.id"
+      :type="notification.type" :message="notification.message" :header="notification.header"
+      @close="removeNotification(notification.id)">
+    </notification-message>
+
+  </div>
+
+  <!-- Шаблон для Notification Message -->
+  <script type="text/x-template" id="notification-message-template">
+    <div class="ui message" :class="type">
+      <i class="close icon" @click="$emit('close')"></i>
+      <div class="header" v-if="header">
+        {{ header }}
+      </div>
+      <p>{{ message }}</p>
+    </div>
+  </script>
+
+  <!-- Vue.js -->
+  <script src="https://unpkg.com/vue@3"></script>
+
+  <script>
+    const NotificationMessage = {
+      template: '#notification-message-template',
+      props: {
+        message: {
+          type: String,
+          required: true,
+        },
+        header: {
+          type: String,
+          default: '',
+        },
+        type: {
+          type: String,
+          default: 'info',
+          validator(value) {
+            return ['info', 'warning', 'error', 'success'].includes(value)
+          },
+        },
+      },
+      emits: ['close'],
+    }
+
+    Vue.createApp({
+      components: {
+        NotificationMessage,
+      },
+      data() {
+        return {
+          nextId: 4,
+          notifications: [
+            {
+              id: 1,
+              type: 'info',
+              header: 'Вам начислена награда',
+              message: 'Перейдите на страницу специальных предложений, чтобы посмотреть.',
+            },
+            {
+              id: 2,
+              type: 'success',
+              header: 'Заказ оформлен',
+              message: 'Мы отправили подтверждение на вашу почту.',
+            },
+            {
+              id: 3,
+              type: 'warning',
+              header: 'Сессия скоро завершится',
+              message: 'Сохраните изменения в ближайшие 5 минут.',
+            },
+            {
+              id: 4,
+              type: 'error',
+              header: 'Не удалось сохранить файл',
+              message: 'Проверьте подключение к интернету и попробуйте снова.',
+            },
+          ],
+        }
+      },
+      methods: {
+        removeNotification(id) {
+          this.notifications = this.notifications.filter((n) => n.id !== id)
+        },
+        resetNotifications() {
+          this.notifications = [
+            {
+              id: this.nextId++,
+              type: 'info',
+              header: 'Вам начислена награда',
+              message: 'Перейдите на страницу специальных предложений, чтобы посмотреть.',
+            },
+            {
+              id: this.nextId++,
+              type: 'success',
+              header: 'Заказ оформлен',
+              message: 'Мы отправили подтверждение на вашу почту.',
+            },
+            {
+              id: this.nextId++,
+              type: 'warning',
+              header: 'Сессия скоро завершится',
+              message: 'Сохраните изменения в ближайшие 5 минут.',
+            },
+            {
+              id: this.nextId++,
+              type: 'error',
+              header: 'Не удалось сохранить файл',
+              message: 'Проверьте подключение к интернету и попробуйте снова.',
+            },
+          ]
+        },
+      },
+    }).mount('#app')
+  </script>
+
+</body>
+
+</html>

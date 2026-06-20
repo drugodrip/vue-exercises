@@ -1,0 +1,172 @@
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <title>GitHub User Profile — Vue 3 Component Exercise</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.4.1/semantic.min.css">
+  <style>
+    body {
+      background-color: #f7f8fa;
+      padding-top: 2em;
+      padding-bottom: 3em;
+    }
+
+    .exercise-note {
+      margin-bottom: 2em !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="app" class="ui container">
+    <h1 class="ui header">GitHub User Profile</h1>
+
+    <div class="ui message exercise-note">
+      <p>
+        Введите имя пользователя GitHub, чтобы загрузить его профиль.
+        Компонент <code>github-profile</code> принимает имя пользователя через
+        <b>prop</b> <code>username</code> и оповещает родителя через
+        <b>custom event</b> <code>profile-loaded</code>, когда данные загружены.
+      </p>
+    </div>
+
+    <!-- Поле для смены имени пользователя -->
+    <div class="ui action input fluid" style="margin-bottom: 2em;">
+      <input type="text" v-model="usernameInput" @keyup.enter="loadProfile"
+        placeholder="Введите имя пользователя GitHub, например octocat">
+      <button class="ui primary button" @click="loadProfile">Загрузить профиль</button>
+    </div>
+
+    <div v-if="lastEvent" class="ui small green message">
+      Событие <code>profile-loaded</code> получено родителем для пользователя
+      <b>{{ lastEvent }}</b>
+    </div>
+
+    <!-- Компонент профиля -->
+    <github-profile :username="currentUsername" @profile-loaded="onProfileLoaded">
+    </github-profile>
+
+  </div>
+
+  <!-- Шаблон компонента github-profile -->
+  <script type="text/x-template" id="github-profile-template">
+    <div class="ui card" v-if="!loading && !error && user" style="margin-top: 1em;">
+      <div class="image">
+        <img :src="user.avatar_url" :alt="user.login">
+      </div>
+      <div class="content">
+        <a class="header" :href="user.html_url" target="_blank">{{ user.name || user.login }}</a>
+        <div class="meta">
+          <span class="date">На GitHub с {{ formattedJoinDate }}</span>
+        </div>
+        <div class="description">
+          {{ user.bio || 'Пользователь пока не добавил информацию о себе.' }}
+        </div>
+      </div>
+      <div class="extra content">
+        <span>
+          <i class="user icon"></i>
+          {{ user.followers }} подписчиков
+        </span>
+      </div>
+    </div>
+
+    <div class="ui active centered inline loader" v-else-if="loading" style="margin-top: 2em;"></div>
+
+    <div class="ui negative message" v-else-if="error" style="margin-top: 1em;">
+      <div class="header">Не удалось загрузить профиль</div>
+      <p>{{ error }}</p>
+    </div>
+  </script>
+
+  <!-- Vue.js -->
+  <script src="https://unpkg.com/vue@3"></script>
+
+  <script>
+    const GithubProfile = {
+      template: '#github-profile-template',
+      props: {
+        username: {
+          type: String,
+          required: true,
+        },
+      },
+      emits: ['profile-loaded'],
+      data() {
+        return {
+          user: null,
+          loading: false,
+          error: null,
+        }
+      },
+      computed: {
+        formattedJoinDate() {
+          if (!this.user) return ''
+          return new Date(this.user.created_at).toLocaleDateString('ru-RU', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          })
+        },
+      },
+      watch: {
+        username: {
+          immediate: true,
+          handler() {
+            this.fetchUser()
+          },
+        },
+      },
+      methods: {
+        async fetchUser() {
+          if (!this.username) return
+
+          this.loading = true
+          this.error = null
+          this.user = null
+
+          try {
+            const response = await fetch(`https://api.github.com/users/${this.username}`)
+
+            if (!response.ok) {
+              throw new Error('Пользователь не найден на GitHub')
+            }
+
+            const data = await response.json()
+            this.user = data
+            this.$emit('profile-loaded', this.user)
+          } catch (err) {
+            this.error = err.message
+          } finally {
+            this.loading = false
+          }
+        },
+      },
+    }
+
+    Vue.createApp({
+      components: {
+        GithubProfile,
+      },
+      data() {
+        return {
+          usernameInput: 'octocat',
+          currentUsername: 'octocat',
+          lastEvent: '',
+        }
+      },
+      methods: {
+        loadProfile() {
+          this.currentUsername = this.usernameInput.trim()
+        },
+        onProfileLoaded(user) {
+          this.lastEvent = user.login
+        },
+      },
+    }).mount('#app')
+  </script>
+
+</body>
+
+</html>
